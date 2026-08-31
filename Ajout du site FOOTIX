@@ -1,0 +1,201 @@
+const SUPABASE_URL="TON_URL_SUPABASE";const SUPABASE_PUBLISHABLE_KEY="TA_CLE_PUBLISHABLE_OU_ANON";const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+async function init(){const {data:{session}}=await sb.auth.getSession();session?show():hide();sb.auth.onAuthStateChange((_e,s)=>s?show():hide())}function hide(){$("#login").classList.remove("hidden");$("#panel").classList.add("hidden")}function show(){$("#login").classList.add("hidden");$("#panel").classList.remove("hidden");load()}
+$("#loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$("#email").value.trim(),password:$("#password").value});$("#loginMsg").textContent=error?error.message:"Connecté.";if(!error)show()};$("#logout").onclick=()=>sb.auth.signOut();$("#refresh").onclick=load;
+async function load(){const {data,error}=await sb.from("orders").select("*,order_items(*)").order("created_at",{ascending:false});if(error){console.error(error);$("#orders").innerHTML="<p>Erreur de chargement.</p>";return}const rows=data||[];$("#count").textContent=rows.length;$("#new").textContent=rows.filter(x=>x.status==="new").length;$("#revenue").textContent=new Intl.NumberFormat("fr-CA",{style:"currency",currency:"CAD"}).format(rows.reduce((a,x)=>a+Number(x.total_amount||0),0));$("#orders").innerHTML=rows.length?rows.map(o=>`<article class="order"><div style="display:flex;justify-content:space-between"><div><b>Commande #${esc(o.order_number)}</b><div class="muted">${new Date(o.created_at).toLocaleString("fr-CA")}</div></div><b>${Number(o.total_amount).toFixed(2)} $</b></div><p><b>${esc(o.customer_name)}</b> · ${esc(o.customer_email)}</p><p class="muted">${esc(o.shipping_address)}, ${esc(o.shipping_city)}, ${esc(o.shipping_postal_code)}</p>${(o.order_items||[]).map(i=>`<div class="item">${esc(i.product_name)} × ${i.quantity} — ${(i.unit_price*i.quantity).toFixed(2)} $</div>`).join("")}<select class="field" onchange="changeStatus('${o.id}',this.value)"><option value="new" ${o.status==="new"?"selected":""}>Nouvelle</option><option value="processing" ${o.status==="processing"?"selected":""}>En préparation</option><option value="shipped" ${o.status==="shipped"?"selected":""}>Expédiée</option><option value="completed" ${o.status==="completed"?"selected":""}>Terminée</option><option value="cancelled" ${o.status==="cancelled"?"selected":""}>Annulée</option></select></article>`).join(""):"<p>Aucune commande.</p>"}
+async function changeStatus(id,status){const {error}=await sb.from("orders").update({status}).eq("id",id);if(error)alert("Erreur.");else load()}init();
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FOOTIX — Boutique Football</title>
+<meta name="description" content="FOOTIX — crampons, gants, maillots, sacs et protège-tibias.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#0a0b0d;--muted:#6d737c;--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
+button,input{font:inherit}.announcement{background:#0a0a0b;color:#fff;text-align:center;font-size:12px;padding:9px}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{max-width:1240px;margin:auto;padding:17px 22px;display:flex;align-items:center;gap:28px}.logo{font-weight:800;font-size:23px;letter-spacing:-1px}.logo span{font-weight:500}
+.navlinks{display:flex;gap:22px;flex:1}.navlinks a{text-decoration:none;color:#34383e;font-size:14px}.cartbtn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700}
+.hero{max-width:1240px;margin:28px auto 0;padding:0 22px}.hero-inner{min-height:420px;border-radius:28px;background:#101112;color:#fff;padding:58px 50px;display:flex;align-items:center;overflow:hidden;position:relative}.hero-inner:after{content:"⚽";position:absolute;right:6%;bottom:-45px;font-size:270px;opacity:.07}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:#aeb2b9}.hero h1{font-size:clamp(42px,6vw,76px);line-height:.94;letter-spacing:-4px;margin:14px 0;max-width:750px}.hero p{max-width:570px;color:#c7c9ce;line-height:1.7}.hero button{border:0;background:#fff;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer;margin-top:10px}
+.wrap{max-width:1240px;margin:auto;padding:38px 22px 75px}.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.toolbar h2{margin-right:auto}.search{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;min-width:250px}.chips{display:flex;gap:8px;overflow:auto;margin:8px 0 22px}.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;cursor:pointer;white-space:nowrap}.chip.active{background:#111;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}@media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:720px){.navlinks{display:none}.grid{grid-template-columns:repeat(2,1fr)}.hero-inner{padding:40px 28px}}@media(max-width:480px){.grid{grid-template-columns:1fr}.search{width:100%;min-width:0}}
+.product{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;transition:.2s}.product:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.08)}.photo{aspect-ratio:1/1;background:#eee}.photo img{width:100%;height:100%;object-fit:cover}.info{padding:16px}.cat{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.name{font-weight:800;margin:7px 0}.desc{color:var(--muted);font-size:13px;line-height:1.5;min-height:39px}.productrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:15px}.price{font-weight:800;font-size:18px}.add{border:0;background:#111;color:#fff;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+.drawer{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50}.drawer.open{display:block}.panel{position:absolute;right:0;top:0;width:min(470px,100%);height:100%;background:#fff;padding:24px;overflow:auto}.panelhead{display:flex;justify-content:space-between;align-items:center}.close{border:0;background:#f0f1f3;border-radius:10px;padding:9px;cursor:pointer}.cartitem{display:grid;grid-template-columns:65px 1fr auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.cartitem img{width:65px;height:65px;object-fit:cover;border-radius:10px}.qty button{border:1px solid var(--line);background:#fff;border-radius:7px;width:28px;height:28px;cursor:pointer}.checkout{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}.field{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:5px 0 9px}.submit{width:100%;padding:14px;border:0;border-radius:11px;background:#111;color:#fff;font-weight:800;cursor:pointer}.submit:disabled{opacity:.55}.note{font-size:12px;color:var(--muted);line-height:1.5}.success,.error{padding:13px;border-radius:11px;margin-top:12px;font-size:13px}.success{background:#edf8ef;color:#21622a}.error{background:#fff0f0;color:#9c2929}
+footer{background:#0a0a0b;color:#a5a7ac;text-align:center;padding:40px 20px;font-size:13px}
+</style></head>
+<body>
+<div class="announcement">FOOTIX • ÉQUIPEMENT FOOTBALL • NOUVELLE COLLECTION</div>
+<header><nav class="nav"><div class="logo">FOOT<span>IX</span></div><div class="navlinks"><a href="#boutique">Boutique</a><a href="#boutique">Crampons</a><a href="#boutique">Gants</a><a href="#boutique">Maillots</a><a href="#boutique">Accessoires</a></div><button id="cartBtn" class="cartbtn">🛒 Panier (<span id="count">0</span>)</button></nav></header>
+<section class="hero"><div class="hero-inner"><div><div class="eyebrow">FOOTIX / Football shop</div><h1>Ton équipement.<br>Ton jeu.</h1><p>Retrouve l’essentiel pour le terrain : F-50, gants de gardien Adidas, maillots, sacs de sport et protège-tibias.</p><button onclick="document.querySelector('#boutique').scrollIntoView()">Voir la collection →</button></div></div></section>
+<main class="wrap" id="boutique"><div class="toolbar"><h2>La collection</h2><input id="search" class="search" placeholder="Rechercher un article…"></div><div id="chips" class="chips"></div><div id="products" class="grid"></div></main>
+<footer>© <span id="year"></span> FOOTIX — Boutique Football</footer>
+
+<div id="drawer" class="drawer"><div class="panel"><div class="panelhead"><h2>Ton panier</h2><button id="close" class="close">✕</button></div><div id="cart"></div><div class="checkout"><div style="display:flex;justify-content:space-between"><b>Total</b><strong id="total">0,00 $</strong></div><h3>Informations de livraison</h3><input id="name" class="field" placeholder="Nom complet"><input id="email" class="field" type="email" placeholder="Adresse email"><input id="address" class="field" placeholder="Adresse"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="city" class="field" placeholder="Ville"><input id="postal" class="field" placeholder="Code postal"></div><button id="order" class="submit">Passer la commande</button><p class="note">Après validation, la commande est enregistrée et une notification est envoyée automatiquement à l’administrateur.</p><div id="status"></div></div></div></div>
+
+<script>
+const SUPABASE_URL="TON_URL_SUPABASE";
+const SUPABASE_PUBLISHABLE_KEY="TA_CLE_PUBLISHABLE_OU_ANON";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let products=[],cart=JSON.parse(localStorage.getItem("footix-cart")||"[]"),category="Tous";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])),money=n=>new Intl.NumberFormat("fr-CA",{style:"currency",currency:"CAD"}).format(n);
+async function load(){const {data,error}=await sb.from("products").select("*").eq("active",true).order("created_at",{ascending:false});if(error){console.error(error);$("#products").innerHTML="<p>Impossible de charger la boutique.</p>";return}products=data||[];renderChips();renderProducts();renderCart()}
+function renderChips(){const cats=["Tous",...new Set(products.map(p=>p.category).filter(Boolean))];$("#chips").innerHTML=cats.map(c=>`<button class="chip ${c===category?"active":""}" onclick="setCat(${JSON.stringify(c)})">${esc(c)}</button>`).join("")}
+function setCat(c){category=c;renderChips();renderProducts()}
+function renderProducts(){const q=$("#search").value.toLowerCase().trim();const list=products.filter(p=>(category==="Tous"||p.category===category)&&(`${p.name} ${p.description||""} ${p.category||""}`.toLowerCase().includes(q)));$("#products").innerHTML=list.length?list.map(p=>`<article class="product"><div class="photo"><img loading="lazy" src="${esc(p.image_url||"https://placehold.co/900x900?text=FOOTIX")}" alt="${esc(p.name)}"></div><div class="info"><div class="cat">${esc(p.category)}</div><div class="name">${esc(p.name)}</div><div class="desc">${esc(p.description)}</div><div class="productrow"><span class="price">${money(p.price)}</span><button class="add" onclick="add('${p.id}')">Ajouter</button></div></div></article>`).join(""):"<p>Aucun article trouvé.</p>"}
+function add(id){const x=cart.find(i=>i.id===id);x?x.qty++:cart.push({id,qty:1});save();openCart()}
+function change(id,d){const x=cart.find(i=>i.id===id);if(!x)return;x.qty+=d;if(x.qty<=0)cart=cart.filter(i=>i.id!==id);save()}
+function save(){localStorage.setItem("footix-cart",JSON.stringify(cart));renderCart()}
+function renderCart(){let total=0,count=0;$("#cart").innerHTML=cart.length?cart.map(i=>{const p=products.find(x=>x.id===i.id);if(!p)return"";total+=Number(p.price)*i.qty;count+=i.qty;return `<div class="cartitem"><img src="${esc(p.image_url)}"><div><b>${esc(p.name)}</b><div>${money(p.price)}</div><div class="qty"><button onclick="change('${p.id}',-1)">−</button> <b>${i.qty}</b> <button onclick="change('${p.id}',1)">+</button></div></div><strong>${money(p.price*i.qty)}</strong></div>`}).join(""):"<p>Ton panier est vide.</p>";$("#count").textContent=count;$("#total").textContent=money(total)}
+function openCart(){$("#drawer").classList.add("open")}$("#cartBtn").onclick=openCart;$("#close").onclick=()=>$("#drawer").classList.remove("open");$("#search").oninput=renderProducts;
+$("#order").onclick=async()=>{const status=$("#status");status.innerHTML="";if(!cart.length){status.innerHTML='<div class="error">Ton panier est vide.</div>';return}const customer={name:$("#name").value.trim(),email:$("#email").value.trim(),address:$("#address").value.trim(),city:$("#city").value.trim(),postal_code:$("#postal").value.trim()};if(Object.values(customer).some(v=>!v)){status.innerHTML='<div class="error">Remplis tous les champs.</div>';return}const b=$("#order");b.disabled=true;b.textContent="Création de la commande…";const {data,error}=await sb.functions.invoke("create-order",{body:{customer,items:cart.map(i=>({product_id:i.id,quantity:i.qty}))}});b.disabled=false;b.textContent="Passer la commande";if(error){console.error(error);status.innerHTML='<div class="error">Impossible de créer la commande. Réessaie.</div>';return}cart=[];save();status.innerHTML=`<div class="success">Commande confirmée 🎉<br>Numéro : <b>#${esc(data.order_number)}</b></div>`};
+$("#year").textContent=new Date().getFullYear();load();
+</script></body></html>
+# FOOTIX — boutique personnalisée
+
+Produits configurés :
+- F-50 — 50 $
+- Gants de gardien Adidas — 40 $
+- Maillot de football — 30 $
+- Sac de sport — 15 $
+- Protège-tibias — 10 $
+
+Email administrateur configuré : footix.mtl.90@gmail.com
+
+## Mise en place
+1. Crée un projet Supabase.
+2. Exécute `supabase/schema.sql` dans SQL Editor.
+3. Crée dans Authentication > Users un compte admin avec `footix.mtl.90@gmail.com`.
+4. Dans `index.html` et `admin.js`, remplace `TON_URL_SUPABASE` et `TA_CLE_PUBLISHABLE_OU_ANON`.
+5. Déploie la fonction `supabase/functions/create-order/index.ts`.
+6. Configure les secrets Edge Function :
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `RESEND_API_KEY`
+   - `ADMIN_EMAIL=footix.mtl.90@gmail.com`
+   - `FROM_EMAIL` = une adresse de ton domaine vérifié chez Resend.
+7. Remplace les images `placehold.co` par tes vraies photos.
+
+## Important
+La clé service-role Supabase et la clé Resend ne doivent jamais être placées dans le HTML/JS public.
+
+Cette version crée les commandes et envoie un email admin. Elle ne prend pas encore de paiement bancaire. Pour une vraie mise en vente, ajoute Stripe Checkout + webhook avant de considérer la commande comme payée.
+
+[functions.create-order]
+verify_jwt = false
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.products (
+ id uuid primary key default gen_random_uuid(),
+ name text not null,
+ description text not null,
+ price numeric(10,2) not null check(price>=0),
+ image_url text,
+ category text not null,
+ active boolean not null default true,
+ created_at timestamptz not null default now()
+);
+
+create table if not exists public.orders (
+ id uuid primary key default gen_random_uuid(),
+ order_number bigint generated always as identity unique,
+ customer_name text not null,
+ customer_email text not null,
+ shipping_address text not null,
+ shipping_city text not null,
+ shipping_postal_code text not null,
+ total_amount numeric(10,2) not null check(total_amount>=0),
+ status text not null default 'new' check(status in ('new','processing','shipped','completed','cancelled')),
+ created_at timestamptz not null default now()
+);
+
+create table if not exists public.order_items (
+ id uuid primary key default gen_random_uuid(),
+ order_id uuid not null references public.orders(id) on delete cascade,
+ product_id uuid not null references public.products(id),
+ product_name text not null,
+ quantity integer not null check(quantity>0),
+ unit_price numeric(10,2) not null check(unit_price>=0),
+ created_at timestamptz not null default now()
+);
+
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+
+drop policy if exists "products public read" on public.products;
+create policy "products public read" on public.products for select to anon,authenticated using(active=true);
+
+drop policy if exists "admin orders read" on public.orders;
+create policy "admin orders read" on public.orders for select to authenticated using((auth.jwt()->>'email')='footix.mtl.90@gmail.com');
+
+drop policy if exists "admin orders update" on public.orders;
+create policy "admin orders update" on public.orders for update to authenticated using((auth.jwt()->>'email')='footix.mtl.90@gmail.com') with check((auth.jwt()->>'email')='footix.mtl.90@gmail.com');
+
+drop policy if exists "admin items read" on public.order_items;
+create policy "admin items read" on public.order_items for select to authenticated using(exists(select 1 from public.orders o where o.id=order_items.order_id and (auth.jwt()->>'email')='footix.mtl.90@gmail.com'));
+
+grant select on public.products to anon,authenticated;
+grant select on public.orders to authenticated;
+grant update(status) on public.orders to authenticated;
+grant select on public.order_items to authenticated;
+
+insert into public.products(name,description,price,image_url,category) values
+('F-50','Crampons F-50 légers et dynamiques, conçus pour la vitesse et les changements de direction.',50.00,'https://placehold.co/900x900?text=F-50','Crampons'),
+('Gants de gardien Adidas','Gants de gardien Adidas offrant maintien, confort et bonne adhérence pour les entraînements et les matchs.',40.00,'https://placehold.co/900x900?text=Adidas+Keeper','Gants'),
+('Maillot de football','Maillot de football confortable et léger, idéal pour jouer à l’entraînement comme en match.',30.00,'https://placehold.co/900x900?text=Maillot+Football','Maillots'),
+('Sac de sport','Sac de sport pratique pour transporter chaussures, vêtements, ballon et accessoires.',15.00,'https://placehold.co/900x900?text=Sac+Sport','Sacs'),
+('Protège-tibias','Protège-tibias légers et confortables pour protéger les jambes tout en gardant une bonne liberté de mouvement.',10.00,'https://placehold.co/900x900?text=Protege-tibias','Protection')
+on conflict do nothing;
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,x-client-info,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS"};
+const json=(b:any,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{...cors,"Content-Type":"application/json"}});
+const esc=(v:any)=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m] as string));
+
+Deno.serve(async req=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ try{
+  const body=await req.json(),c=body?.customer,raw=Array.isArray(body?.items)?body.items:[];
+  if(!c?.name||!c?.email||!c?.address||!c?.city||!c?.postal_code)return json({error:"Informations client incomplètes"},400);
+  if(!raw.length||raw.length>50)return json({error:"Panier invalide"},400);
+
+  const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEYS");
+  if(!secret)throw new Error("Clé serveur Supabase absente");
+  const admin=createClient(Deno.env.get("SUPABASE_URL")!,secret);
+  const ids=[...new Set(raw.map((x:any)=>String(x.product_id)))];
+  const {data:products,error:pe}=await admin.from("products").select("id,name,price,active").in("id",ids).eq("active",true);
+  if(pe)throw pe;if(!products||products.length!==ids.length)return json({error:"Produit indisponible"},400);
+
+  const items=raw.map((x:any)=>{const p=products.find((p:any)=>p.id===String(x.product_id));const q=Math.floor(Number(x.quantity));if(!p||!Number.isInteger(q)||q<1||q>20)throw new Error("Quantité invalide");return{product_id:p.id,product_name:p.name,quantity:q,unit_price:Number(p.price)}});
+  const total=items.reduce((s:any,i:any)=>s+i.unit_price*i.quantity,0);
+
+  const {data:order,error:oe}=await admin.from("orders").insert({
+   customer_name:String(c.name).slice(0,120),customer_email:String(c.email).slice(0,200),
+   shipping_address:String(c.address).slice(0,300),shipping_city:String(c.city).slice(0,100),
+   shipping_postal_code:String(c.postal_code).slice(0,30),total_amount:total,status:"new"
+  }).select("id,order_number").single();
+  if(oe)throw oe;
+
+  const {error:ie}=await admin.from("order_items").insert(items.map((i:any)=>({...i,order_id:order.id})));
+  if(ie){await admin.from("orders").delete().eq("id",order.id);throw ie}
+
+  const resend=Deno.env.get("RESEND_API_KEY"),to=Deno.env.get("ADMIN_EMAIL"),from=Deno.env.get("FROM_EMAIL");
+  if(resend&&to&&from){
+   const list=items.map((i:any)=>`<li>${esc(i.product_name)} × ${i.quantity} — ${(i.unit_price*i.quantity).toFixed(2)} $</li>`).join("");
+   const html=`<div style="font-family:Arial;max-width:650px;margin:auto"><h1>🛒 Nouvelle commande FOOTIX</h1><p><b>Commande :</b> #${order.order_number}</p><p><b>Client :</b> ${esc(c.name)} — ${esc(c.email)}</p><p><b>Adresse :</b> ${esc(c.address)}, ${esc(c.city)}, ${esc(c.postal_code)}</p><h3>Articles</h3><ul>${list}</ul><h2>Total : ${total.toFixed(2)} $</h2></div>`;
+   const er=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":`Bearer ${resend}`,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject:`Nouvelle commande #${order.order_number} — FOOTIX`,html,text:`Nouvelle commande #${order.order_number}. Total: ${total.toFixed(2)} $.`})});
+   if(!er.ok)console.error("Email:",await er.text());
+  }else console.error("Secrets email incomplets");
+  return json({ok:true,order_id:order.id,order_number:order.order_number});
+ }catch(e){console.error(e);return json({error:"Impossible de créer la commande"},500)}
+});
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FOOTIX — Admin</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>body{margin:0;background:#f5f6f8;font-family:Inter,Arial,sans-serif;color:#111}.bar{background:#0a0a0b;color:#fff;padding:18px 24px;display:flex;justify-content:space-between}.wrap{max-width:1200px;margin:auto;padding:30px 22px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:22px;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:750px){.grid{grid-template-columns:1fr}}.stat{font-size:30px;font-weight:800}.muted{color:#717781;font-size:13px}.field{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0 10px;box-sizing:border-box}.btn{padding:11px 15px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:700;cursor:pointer}.light{background:#eef0f3;color:#111}.order{border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-top:12px}.item{padding:8px 0;border-bottom:1px solid #eee}.hidden{display:none}</style></head>
+<body><header class="bar"><b>FOOTIX / ADMIN</b><button id="logout" class="btn light">Déconnexion</button></header><main class="wrap">
+<section id="login" class="card" style="max-width:430px;margin:60px auto"><h1>Administration</h1><p class="muted">Accès réservé à l’administrateur.</p><input id="email" class="field" type="email" placeholder="Email"><input id="password" class="field" type="password" placeholder="Mot de passe"><button id="loginBtn" class="btn">Se connecter</button><p id="loginMsg"></p></section>
+<section id="panel" class="hidden"><div class="grid"><div class="card"><div class="muted">Commandes</div><div id="count" class="stat">0</div></div><div class="card"><div class="muted">Total commandes</div><div id="revenue" class="stat">0 $</div></div><div class="card"><div class="muted">Nouvelles</div><div id="new" class="stat">0</div></div></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>Commandes</h2><span class="muted">Les commandes sont affichées ici.</span></div><button id="refresh" class="btn light">Actualiser</button></div><div id="orders"></div></div></section></main>
+<script src="admin.js"></script></body></html>
